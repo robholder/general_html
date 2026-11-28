@@ -89,7 +89,74 @@ cat ~/.ssh/id_ed25519.pub
 # Copy the full line (ssh-ed25519 AAAA... &lt;comment&gt;) into GitHub &gt; Settings &gt; SSH and GPG keys
 </pre>
 
+<div id="SSH - Generic-Agent Starting"><h2 id="Agent Starting" class="header"><a href="#SSH - Generic-Agent Starting">Agent Starting</a></h2></div>
 
+<ol>
+<li>
+Starting <code>ssh-agent</code> manually is usually <span id="SSH - Generic-Agent Starting-not"></span><strong id="not">not</strong> necessary on macOS. macOS starts and manages your <code>ssh-agent</code> automatically on demand through <code>launchd</code>. Running <code>eval "$(ssh-agent -s)"</code> manually is mainly needed on Linux or shells without a session agent - and on macOS, spawning extra agent processes can cause different terminal windows or apps (like Git or editors) to talk to different agents.
+
+<li>
+The running agent's memory is <span id="SSH - Generic-Agent Starting-not"></span><strong id="not">not</strong> perpetual across a macOS restart, because <code>ssh-agent</code> keeps unlocked keys in RAM, which resets on reboot. However, macOS Keychain plus <code>~/.ssh/config</code> makes it seamless across reboots so you don't have to retype your passphrase.
+
+</ol>
+<div id="SSH - Generic-Agent Starting-What Happens on a macOS Restart With vs. Without Config"><h3 id="What Happens on a macOS Restart With vs. Without Config" class="header"><a href="#SSH - Generic-Agent Starting-What Happens on a macOS Restart With vs. Without Config">What Happens on a macOS Restart With vs. Without Config</a></h3></div>
+
+<ul>
+<li>
+In-memory keys (<code>ssh-agent</code>):
+
+<ul>
+<li>
+Cleared when your Mac restarts. Right after rebooting, <code>ssh-add -l</code> may show no loaded keys until a key is loaded.
+
+</ul>
+<li>
+Stored passphrase (macOS Keychain):
+
+<ul>
+<li>
+Persists across reboots once you save it with <code>ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code> (or <code>ssh-add -K</code> on older macOS like Mojave).
+
+</ul>
+<li>
+<code>UseKeychain yes</code> + <code>AddKeysToAgent yes</code> in <code>~/.ssh/config</code>:
+
+<ul>
+<li>
+Tells SSH to automatically load the configured key into the agent and retrieve your passphrase from Keychain when needed, rather than prompting you manually.
+
+</ul>
+<li>
+Pre-loading all Keychain keys after a reboot (optional):
+
+<ul>
+<li>
+If you want every Keychain-stored SSH key loaded into the agent immediately after restarting, run <code>ssh-add --apple-load-keychain</code> (or <code>ssh-add -A</code> on older macOS).
+
+</ul>
+</ul>
+<div id="SSH - Generic-Agent Starting-How to Check Your macOS Agent State"><h3 id="How to Check Your macOS Agent State" class="header"><a href="#SSH - Generic-Agent Starting-How to Check Your macOS Agent State">How to Check Your macOS Agent State</a></h3></div>
+
+<p>
+Run these two commands in Terminal to see what your Mac is currently using without starting a duplicate agent:
+</p>
+
+<pre bash>
+# Confirm SSH_AUTH_SOCK is set (macOS points this to its launchd-managed agent)
+echo "$SSH_AUTH_SOCK"
+
+# List currently loaded key fingerprints
+ssh-add -l
+</pre>
+
+<p>
+<span id="SSH - Generic-Agent Starting-How to Check Your macOS Agent State-Verification:"></span><strong id="Verification:">Verification:</strong>
+</p>
+<ul>
+<li>
+<code>echo "$SSH_AUTH_SOCK"</code> prints a non-empty socket path, and <code>ssh-add -l</code> either lists your loaded key fingerprints or reports <code>The agent has no identities</code> (which can then be populated automatically on use or via <code>ssh-add --apple-load-keychain</code>).
+
+</ul>
 <div id="SSH - Generic-2. Organizing ~/.ssh/config"><h2 id="2. Organizing ~/.ssh/config" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config">2. Organizing ~/.ssh/config</a></h2></div>
 
 <div id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)"><h3 id="Is ~/.ssh/config Required? (And How It Affects Existing Setups)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)">Is ~/.ssh/config Required? (And How It Affects Existing Setups)</a></h3></div>
@@ -112,7 +179,7 @@ cat ~/.ssh/id_ed25519.pub
 <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-New defaults apply automatically"></span><strong id="New defaults apply automatically">New defaults apply automatically</strong> for matching <code>Host</code> blocks unless overridden on the command line (such as <code>ssh -i ...</code>).
 
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Top-to-bottom precedence:"></span><strong id="Top-to-bottom precedence:">Top-to-bottom precedence:</strong> OpenSSH uses the first matching setting, so a new <code>Host</code> block can override an earlier pattern—or conflict with keys already loaded in <code>ssh-agent</code> unless <code>IdentitiesOnly yes</code> is set.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Top-to-bottom precedence:"></span><strong id="Top-to-bottom precedence:">Top-to-bottom precedence:</strong> OpenSSH uses the first matching setting, so a new <code>Host</code> block can override an earlier pattern - or conflict with keys already loaded in <code>ssh-agent</code> unless <code>IdentitiesOnly yes</code> is set.
 
 <li>
 <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Git remotes stay as-is:"></span><strong id="Git remotes stay as-is:">Git remotes stay as-is:</strong> Existing repos continue using <code>git@github.com:...</code> until you explicitly update their remote URLs to match a new <code>Host</code> alias.
