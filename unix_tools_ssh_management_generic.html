@@ -258,7 +258,7 @@ Host *
 <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-When to use:"></span><strong id="When to use:">When to use:</strong> Separate keys for personal vs. work/client accounts, or short nicknames for servers.
 
 <li>
-*Why it's better than <code>Host *</code> + <code>IdentityFile</code>:* Prevents SSH from trying the wrong key or hitting account lockouts on shared hostnames.
+Why it's better than <code>Host </code> + <code>IdentityFile</code>: Prevents SSH from trying the wrong key or hitting account lockouts on shared hostnames.
 <pre bash>
 # ~/.ssh/config
 # More specific aliases/hosts come FIRST
@@ -389,6 +389,49 @@ Automatically loads a key into <code>ssh-agent</code> the first time SSH uses it
 <ul>
 <li>
 <code>UseKeychain</code> is specific to macOS/Apple OpenSSH builds; on Linux or non-Apple OpenSSH without <code>IgnoreUnknown UseKeychain</code>, it can trigger a <code>Bad configuration option</code> error.
+
+</ul>
+</ul>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom"><h3 id="Example ~/.ssh/config with Wildcard Defaults at the Bottom" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom">Example ~/.ssh/config with Wildcard Defaults at the Bottom</a></h3></div>
+
+<pre ssh-config>
+# 1. Specific hosts first (first matching directive wins)
+Host macmini.local
+    User noddy
+    IdentityFile ~/.ssh/id_ed25519_macbook_m3
+    IdentitiesOnly yes
+
+Host macbook-intel.local
+    User noddy
+    IdentityFile ~/.ssh/id_ed25519_macbook_m3
+    IdentitiesOnly yes
+    WarnWeakCrypto no-pq-kex
+
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_github
+    IdentitiesOnly yes
+
+# 2. Wildcard fallback last (applies only to directives not already matched above)
+Host *
+    AddKeysToAgent yes
+    UseKeychain yes
+</pre>
+
+<ul>
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-How OpenSSH reads this:"></span><strong id="How OpenSSH reads this:">How OpenSSH reads this:</strong>
+
+<ul>
+<li>
+When you connect to <code>github.com</code>, OpenSSH matches <code>Host github.com</code> first for <code>HostName</code>, <code>User</code>, <code>IdentityFile</code>, and <code>IdentitiesOnly</code>, then still picks up <code>AddKeysToAgent yes</code> and <code>UseKeychain yes</code> from <code>Host *</code> because those two options were not set in the <code>github.com</code> block.
+
+<li>
+When you connect to an unlisted host (for example, <code>ssh user@another-server</code>), none of the top blocks match, so <code>Host *</code> applies those agent and Keychain defaults automatically.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-Portability tip:"></span><strong id="Portability tip:">Portability tip:</strong> If you share this file with Linux or older OpenSSH clients that do not recognize <code>UseKeychain</code> or <code>WarnWeakCrypto</code>, place <code>IgnoreUnknown UseKeychain,WarnWeakCrypto</code> at the very top of the file.
 
 </ul>
 </ul>
