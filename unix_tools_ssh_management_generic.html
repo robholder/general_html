@@ -23,7 +23,6 @@
 <a href="unix_tools_index.html">Unix Tools</a>
 </p>
 
-
 <div id="SSH - Generic"><h1 id="SSH - Generic" class="header"><a href="#SSH - Generic">SSH - Generic</a></h1></div>
 
 <div id="SSH - Generic-Overview"><h2 id="Overview" class="header"><a href="#SSH - Generic-Overview">Overview</a></h2></div>
@@ -34,10 +33,10 @@ SSH (Secure Shell) creates an encrypted connection to remote servers and Git hos
 
 <ul>
 <li>
-<span id="SSH - Generic-Overview-Public key ('.pub'):"></span><strong id="Public key ('.pub'):">Public key ('.pub'):</strong> Safe to share; placed on remote servers (such as in <code>~/.ssh/authorized_keys</code>) or uploaded to GitHub to recognize your identity.
+*Public key (<code>.pub</code>):* Safe to share; placed on remote servers (such as in <code>~/.ssh/authorized_keys</code>) or uploaded to GitHub to recognize your identity.
 
 <li>
-<span id="SSH - Generic-Overview-Private key (for example, 'id_ed25519'):"></span><strong id="Private key (for example, 'id_ed25519'):">Private key (for example, 'id_ed25519'):</strong> Kept secret on your local machine; proves your identity by signing challenges without ever leaving your computer.
+*Private key (for example, <code>id_ed25519</code>):* Kept secret on your local machine; proves your identity by signing challenges without ever leaving your computer.
 
 <li>
 <span id="SSH - Generic-Overview-Local vs. remote:"></span><strong id="Local vs. remote:">Local vs. remote:</strong> Your local machine stores private keys, runs <code>ssh-agent</code> or keychain helpers, and reads <code>~/.ssh/config</code>; the remote host or Git service verifies your public key and encrypts the session.
@@ -57,7 +56,7 @@ Prefer <code>ed25519</code> for new keys; keep <code>rsa</code> or older keys on
 </p>
 
 <pre bash>
-# Generate a new Ed25519 key
+# Generate a new Ed25519 key (optionally name it with -f, e.g. -f ~/.ssh/id_ed25519_github)
 ssh-keygen -t ed25519 -C "&lt;your-email@example.com&gt;"
 
 # Start ssh-agent (pick the line for your shell):
@@ -81,7 +80,7 @@ Add the public key to GitHub or the remote server:
 </p>
 
 <p>
-<em>Running cat <file> in the terminal is a direct alternative to opening the file in a text editor, selecting all, and copying it.</em>
+_Running <code>cat &lt;file&gt;</code> in the terminal is a direct alternative to opening the file in a text editor, selecting all, and copying it._
 </p>
 
 <pre bash>
@@ -89,53 +88,33 @@ cat ~/.ssh/id_ed25519.pub
 # Copy the full line (ssh-ed25519 AAAA... &lt;comment&gt;) into GitHub &gt; Settings &gt; SSH and GPG keys
 </pre>
 
-<div id="SSH - Generic-Agent Starting"><h2 id="Agent Starting" class="header"><a href="#SSH - Generic-Agent Starting">Agent Starting</a></h2></div>
+<div id="SSH - Generic-1. Generate and Load Keys-Agent Starting"><h3 id="Agent Starting" class="header"><a href="#SSH - Generic-1. Generate and Load Keys-Agent Starting">Agent Starting</a></h3></div>
 
 <ol>
 <li>
-Starting <code>ssh-agent</code> manually is usually <span id="SSH - Generic-Agent Starting-not"></span><strong id="not">not</strong> necessary on macOS. macOS starts and manages your <code>ssh-agent</code> automatically on demand through <code>launchd</code>. Running <code>eval "$(ssh-agent -s)"</code> manually is mainly needed on Linux or shells without a session agent - and on macOS, spawning extra agent processes can cause different terminal windows or apps (like Git or editors) to talk to different agents.
+Starting <code>ssh-agent</code> manually is usually <span id="SSH - Generic-1. Generate and Load Keys-Agent Starting-not"></span><strong id="not">not</strong> necessary on macOS. macOS starts and manages your <code>ssh-agent</code> automatically on demand through <code>launchd</code>. Running <code>eval "$(ssh-agent -s)"</code> manually is mainly needed on Linux or shells without a session agent - and on macOS, spawning extra agent processes can cause different terminal windows or apps (like Git or editors) to talk to different agents.
 
 <li>
-The running agent's memory is <span id="SSH - Generic-Agent Starting-not"></span><strong id="not">not</strong> perpetual across a macOS restart, because <code>ssh-agent</code> keeps unlocked keys in RAM, which resets on reboot. However, macOS Keychain plus <code>~/.ssh/config</code> makes it seamless across reboots so you don't have to retype your passphrase.
+The running agent's memory is <span id="SSH - Generic-1. Generate and Load Keys-Agent Starting-not"></span><strong id="not">not</strong> perpetual across a macOS restart, because <code>ssh-agent</code> keeps unlocked keys in RAM, which resets on reboot. However, macOS Keychain plus <code>~/.ssh/config</code> makes it seamless across reboots so you don't have to retype your passphrase.
 
 </ol>
-<div id="SSH - Generic-Agent Starting-What Happens on a macOS Restart With vs. Without Config"><h3 id="What Happens on a macOS Restart With vs. Without Config" class="header"><a href="#SSH - Generic-Agent Starting-What Happens on a macOS Restart With vs. Without Config">What Happens on a macOS Restart With vs. Without Config</a></h3></div>
+<div id="SSH - Generic-1. Generate and Load Keys-Agent Starting-What Happens on a macOS Restart With vs. Without Config"><h4 id="What Happens on a macOS Restart With vs. Without Config" class="header"><a href="#SSH - Generic-1. Generate and Load Keys-Agent Starting-What Happens on a macOS Restart With vs. Without Config">What Happens on a macOS Restart With vs. Without Config</a></h4></div>
 
 <ul>
 <li>
-In-memory keys (<code>ssh-agent</code>):
+*In-memory keys (<code>ssh-agent</code>):* Cleared when your Mac restarts. Right after rebooting, <code>ssh-add -l</code> may show no loaded keys until a key is loaded.
 
-<ul>
 <li>
-Cleared when your Mac restarts. Right after rebooting, <code>ssh-add -l</code> may show no loaded keys until a key is loaded.
+<span id="SSH - Generic-1. Generate and Load Keys-Agent Starting-What Happens on a macOS Restart With vs. Without Config-Stored passphrase (macOS Keychain):"></span><strong id="Stored passphrase (macOS Keychain):">Stored passphrase (macOS Keychain):</strong> Persists across reboots once you save it with <code>ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code> (or <code>ssh-add -K</code> on older macOS like Mojave).
+
+<li>
+*<code>UseKeychain yes</code> + <code>AddKeysToAgent yes</code> in <code>~/.ssh/config</code>:* Tells SSH to automatically load the configured key into the agent and retrieve your passphrase from Keychain when needed, rather than prompting you manually.
+
+<li>
+<span id="SSH - Generic-1. Generate and Load Keys-Agent Starting-What Happens on a macOS Restart With vs. Without Config-Pre-loading all Keychain keys after a reboot (optional):"></span><strong id="Pre-loading all Keychain keys after a reboot (optional):">Pre-loading all Keychain keys after a reboot (optional):</strong> If you want every Keychain-stored SSH key loaded into the agent immediately after restarting, run <code>ssh-add --apple-load-keychain</code> (or <code>ssh-add -A</code> on older macOS).
 
 </ul>
-<li>
-* Stored passphrase (macOS Keychain):
-
-<ul>
-<li>
-Persists across reboots once you save it with <code>ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code> (or <code>ssh-add -K</code> on older macOS like Mojave).
-
-</ul>
-<li>
-<code>UseKeychain yes</code> + <code>AddKeysToAgent yes</code> in <code>~/.ssh/config</code>:
-
-<ul>
-<li>
-Tells SSH to automatically load the configured key into the agent and retrieve your passphrase from Keychain when needed, rather than prompting you manually.
-
-</ul>
-<li>
-Pre-loading all Keychain keys after a reboot (optional):
-
-<ul>
-<li>
-If you want every Keychain-stored SSH key loaded into the agent immediately after restarting, run <code>ssh-add --apple-load-keychain</code> (or <code>ssh-add -A</code> on older macOS).
-
-</ul>
-</ul>
-<div id="SSH - Generic-Agent Starting-How to Check Your macOS Agent State"><h3 id="How to Check Your macOS Agent State" class="header"><a href="#SSH - Generic-Agent Starting-How to Check Your macOS Agent State">How to Check Your macOS Agent State</a></h3></div>
+<div id="SSH - Generic-1. Generate and Load Keys-Agent Starting-How to Check Your macOS Agent State"><h4 id="How to Check Your macOS Agent State" class="header"><a href="#SSH - Generic-1. Generate and Load Keys-Agent Starting-How to Check Your macOS Agent State">How to Check Your macOS Agent State</a></h4></div>
 
 <p>
 Run these two commands in Terminal to see what your Mac is currently using without starting a duplicate agent:
@@ -150,84 +129,47 @@ ssh-add -l
 </pre>
 
 <p>
-<span id="SSH - Generic-Agent Starting-How to Check Your macOS Agent State-Verification:"></span><strong id="Verification:">Verification:</strong>
+<span id="SSH - Generic-1. Generate and Load Keys-Agent Starting-How to Check Your macOS Agent State-Verification:"></span><strong id="Verification:">Verification:</strong> <code>echo "$SSH_AUTH_SOCK"</code> prints a non-empty socket path, and <code>ssh-add -l</code> either lists your loaded key fingerprints or reports <code>The agent has no identities</code> (which can then be populated automatically on use or via <code>ssh-add --apple-load-keychain</code>).
 </p>
-<ul>
-<li>
-<code>echo "$SSH_AUTH_SOCK"</code> prints a non-empty socket path, and <code>ssh-add -l</code> either lists your loaded key fingerprints or reports <code>The agent has no identities</code> (which can then be populated automatically on use or via <code>ssh-add --apple-load-keychain</code>).
 
-</ul>
 <div id="SSH - Generic-2. Organizing ~/.ssh/config"><h2 id="2. Organizing ~/.ssh/config" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config">2. Organizing ~/.ssh/config</a></h2></div>
 
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)"><h3 id="Is ~/.ssh/config Required? (And How It Affects Existing Setups)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)">Is ~/.ssh/config Required? (And How It Affects Existing Setups)</a></h3></div>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)"><h3 id="Is ~/.ssh/config Required? (And Precedence Rules)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)">Is ~/.ssh/config Required? (And Precedence Rules)</a></h3></div>
 
 <ul>
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Optional for basic use:"></span><strong id="Optional for basic use:">Optional for basic use:</strong>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Optional for basic use:"></span><strong id="Optional for basic use:">Optional for basic use:</strong> SSH and Git over SSH work without <code>~/.ssh/config</code> as long as your key uses a default filename (such as <code>~/.ssh/id_ed25519</code> or <code>~/.ssh/id_rsa</code>) and your public key is already added to GitHub or the remote server.
 
-<ul>
 <li>
-SSH and Git over SSH work without <code>~/.ssh/config</code> as long as your key uses a default filename (such as <code>~/.ssh/id_ed25519</code> or <code>~/.ssh/id_rsa</code>) and your public key is already added to GitHub or the remote server.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Why add it:"></span><strong id="Why add it:">Why add it:</strong> Saves you from typing <code>-i</code>, usernames, or <code>ssh-add</code> keychain flags repeatedly, and prevents key conflicts when managing multiple accounts or servers.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Safe to add later:"></span><strong id="Safe to add later:">Safe to add later:</strong> Creating or editing <code>~/.ssh/config</code> does not delete or alter existing keys, <code>authorized_keys</code> entries on servers, or keys uploaded to GitHub.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Top-to-bottom precedence:"></span><strong id="Top-to-bottom precedence:">Top-to-bottom precedence:</strong> OpenSSH reads <code>~/.ssh/config</code> top to bottom and generally uses the <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-first matching setting"></span><strong id="first matching setting">first matching setting</strong> for each option. Put <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-specific hosts above broader patterns"></span><strong id="specific hosts above broader patterns">specific hosts above broader patterns</strong>, and put <code>Host *</code> <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-last"></span><strong id="last">last</strong>.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Git remotes stay as-is:"></span><strong id="Git remotes stay as-is:">Git remotes stay as-is:</strong> Existing repos continue using <code>git@github.com:...</code> until you explicitly update their remote URLs to match a new <code>Host</code> alias.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And Precedence Rules)-Verify before or after editing:"></span><strong id="Verify before or after editing:">Verify before or after editing:</strong> Run <code>ssh -G &lt;host-or-alias&gt;</code> to see the exact settings OpenSSH will apply without opening a connection.
 
 </ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Why add it:"></span><strong id="Why add it:">Why add it:</strong>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with `ssh -i`"><h3 id="One-Off Overrides with `ssh -i`" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with `ssh -i`">One-Off Overrides with <code>ssh -i</code></a></h3></div>
 
 <ul>
 <li>
-Saves you from typing <code>-i</code>, usernames, or <code>ssh-add</code> keychain flags repeatedly, and prevents key conflicts when managing multiple accounts or servers.
-
-</ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Safe to add later:"></span><strong id="Safe to add later:">Safe to add later:</strong>
-
-<ul>
-<li>
-Creating or editing <code>~/.ssh/config</code> does not delete or alter existing keys, <code>authorized_keys</code> entries on servers, or keys uploaded to GitHub.
-
-</ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-What changes on future connections:"></span><strong id="What changes on future connections:">What changes on future connections:</strong>
-
-<ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-New defaults apply automatically"></span><strong id="New defaults apply automatically">New defaults apply automatically</strong> for matching <code>Host</code> blocks unless overridden on the command line (such as <code>ssh -i ...</code>). <em>(See below.)</em>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with <code>ssh -i</code>-Syntax:"></span><strong id="Syntax:">Syntax:</strong> <code>ssh -i ~/.ssh/id_ed25519_work user@hostname</code>
 
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Top-to-bottom precedence:"></span><strong id="Top-to-bottom precedence:">Top-to-bottom precedence:</strong> OpenSSH uses the first matching setting, so a new <code>Host</code> block can override an earlier pattern - or conflict with keys already loaded in <code>ssh-agent</code> unless <code>IdentitiesOnly yes</code> is set.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with <code>ssh -i</code>-What it does:"></span><strong id="What it does:">What it does:</strong> Points <code>ssh</code> directly to the chosen private key for that single run, overriding <code>IdentityFile</code> in <code>~/.ssh/config</code>.
 
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Git remotes stay as-is:"></span><strong id="Git remotes stay as-is:">Git remotes stay as-is:</strong> Existing repos continue using <code>git@github.com:...</code> until you explicitly update their remote URLs to match a new <code>Host</code> alias.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with <code>ssh -i</code>-When to use it:"></span><strong id="When to use it:">When to use it:</strong> One-off connections, testing a newly created key, or connecting without editing <code>~/.ssh/config</code> yet.
 
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-Verify before or after editing:"></span><strong id="Verify before or after editing:">Verify before or after editing:</strong> Run <code>ssh -G &lt;host-or-alias&gt;</code> to see the exact settings OpenSSH will apply without opening a connection.
-
-</ul>
-</ul>
-<p>
-OpenSSH reads <code>~/.ssh/config</code> top to bottom. For most settings, the <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-first matching line"></span><strong id="first matching line">first matching line</strong> for a host applies, so put <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-specific hosts above broader patterns"></span><strong id="specific hosts above broader patterns">specific hosts above broader patterns</strong>, and put <code>Host *</code> <span id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-last"></span><strong id="last">last</strong>.
-</p>
-
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-ssh -i ..."><h4 id="ssh -i ..." class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-ssh -i ...">ssh -i ...</a></h4></div>
-
-<p>
-Note: <code>ssh -i &lt;path-to-private-key&gt;</code> (short for identity file) tells <code>ssh</code> to use a specific private key file for that single connection instead of relying on default key names or whatever <code>~/.ssh/config</code> selects.
-</p>
-
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-How It Fits as a Reference Point"><h4 id="How It Fits as a Reference Point" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Is ~/.ssh/config Required? (And How It Affects Existing Setups)-How It Fits as a Reference Point">How It Fits as a Reference Point</a></h4></div>
-
-<ul>
-<li>
-Syntax: <code>ssh -i ~/.ssh/id_ed25519_work user@hostname</code>
-
-<li>
-What it does: Points <code>ssh</code> directly to the chosen private key for that command, overriding <code>IdentityFile</code> settings in <code>~/.ssh/config</code> for that run.
-
-<li>
-When to use it: One-off connections, testing a newly created key, or connecting to a server when you do not want to edit <code>~/.ssh/config</code> yet.
-
-<li>
-Caveat: If <code>IdentitiesOnly yes</code> is not active and other keys are already loaded in <code>ssh-agent</code>, OpenSSH may still try agent keys unless you also pair <code>-i</code> with <code>-o IdentitiesOnly=yes</code>.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-One-Off Overrides with <code>ssh -i</code>-Caveat:"></span><strong id="Caveat:">Caveat:</strong> Unless <code>IdentitiesOnly yes</code> is active (or <code>-o IdentitiesOnly=yes</code> is passed), OpenSSH may still try keys already loaded in <code>ssh-agent</code>.
 
 </ul>
 <div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy A: Simple Single-Key / Mac Keychain Setup"><h3 id="Strategy A: Simple Single-Key / Mac Keychain Setup" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy A: Simple Single-Key / Mac Keychain Setup">Strategy A: Simple Single-Key / Mac Keychain Setup</a></h3></div>
@@ -237,102 +179,50 @@ Caveat: If <code>IdentitiesOnly yes</code> is not active and other keys are alre
 <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy A: Simple Single-Key / Mac Keychain Setup-When to use:"></span><strong id="When to use:">When to use:</strong> One personal machine, one primary key, and you want macOS Keychain integration.
 
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy A: Simple Single-Key / Mac Keychain Setup-Superseded by:"></span><strong id="Superseded by:">Superseded by:</strong> Strategy B or C once you manage multiple keys, servers, or accounts.
-<pre bash>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy A: Simple Single-Key / Mac Keychain Setup-Superseded by:"></span><strong id="Superseded by:">Superseded by:</strong> Strategies B–E once you manage multiple keys, accounts, servers, or jump hosts.
+<pre ssh-config>
 # ~/.ssh/config (modern macOS)
 Host github.com
-  HostName github.com
-  User git
-  IdentityFile ~/.ssh/id_ed25519
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519
 
 Host *
-  AddKeysToAgent yes
-  UseKeychain yes
+    AddKeysToAgent yes
+    UseKeychain yes
 </pre>
 
 </ul>
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)"><h3 id="Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)">Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)</a></h3></div>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases"><h3 id="Strategy B: Multiple Accounts or Aliases" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases">Strategy B: Multiple Accounts or Aliases</a></h3></div>
 
 <ul>
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-When to use:"></span><strong id="When to use:">When to use:</strong> Separate keys for personal vs. work/client accounts, or short nicknames for servers.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases-When to use:"></span><strong id="When to use:">When to use:</strong> Separate keys for personal vs. work/client accounts, or short nicknames for servers.
 
 <li>
-Why it's better than <code>Host </code> + <code>IdentityFile</code>: Prevents SSH from trying the wrong key or hitting account lockouts on shared hostnames.
-<pre bash>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases-Why it works:"></span><strong id="Why it works:">Why it works:</strong> Pairing an explicit <code>IdentityFile</code> with <code>IdentitiesOnly yes</code> prevents SSH from trying unrelated keys in <code>ssh-agent</code> or hitting account lockouts on shared hostnames.
+<pre ssh-config>
 # ~/.ssh/config
 # More specific aliases/hosts come FIRST
 
 Host github-personal
-  HostName github.com
-  User git
-  IdentityFile ~/.ssh/id_ed25519_personal
-  IdentitiesOnly yes
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_personal
+    IdentitiesOnly yes
 
 Host my-server
-  HostName 192.0.2.10
-  User deploy
-  IdentityFile ~/.ssh/id_ed25519_server
-  IdentitiesOnly yes
+    HostName 192.0.2.10
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519_server
+    IdentitiesOnly yes
 
 # Broad fallback goes LAST
 Host *
-  AddKeysToAgent yes
+    AddKeysToAgent yes
 </pre>
 
 </ul>
-<p>
-If you are connecting <em>from</em> a newer machine (running OpenSSH 10.1 or later) <em>to</em> an older macOS Mojave machine, <code>WarnWeakCrypto no-pq-kex</code> in the connecting client's <code>~/.ssh/config</code> is the exact setting that suppresses the "connection is not using a post-quantum key exchange algorithm" warning.
-</p>
-
-<p>
-Because macOS Mojave ships with an older OpenSSH release that predates post-quantum key exchange, any modern OpenSSH 10.1+ client connecting to it falls back to a classical key exchange and prints that warning by default unless silenced on the client.
-</p>
-
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Where the Line Goes (and Doesn't Go)"><h4 id="Where the Line Goes (and Doesn't Go)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Where the Line Goes (and Doesn't Go)">Where the Line Goes (and Doesn't Go)</a></h4></div>
-
-<ul>
-<li>
-Put it on the client you connect <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Where the Line Goes (and Doesn't Go)-from"></span><strong id="from">from</strong>: For example, on your M3 MacBook Pro (<code>~/.ssh/config</code>), scoped to the Mojave host block so you do not silence the warning for every other server.
-
-<li>
-Do <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Where the Line Goes (and Doesn't Go)-not"></span><strong id="not">not</strong> rely on putting it on macOS Mojave: <code>WarnWeakCrypto</code> is an OpenSSH 10.1+ client option. Mojave's built-in OpenSSH is much older and does not recognize it (putting unrecognized options in a config without <code>IgnoreUnknown</code> causes <code>Bad configuration option</code> errors on older OpenSSH versions).
-
-</ul>
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify"><h4 id="Steps to Configure and Verify" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify">Steps to Configure and Verify</a></h4></div>
-
-<ol>
-<li>
-Check Your Client OpenSSH Version: On the machine you SSH from.
-
-</ol>
-<p>
-Run ssh -V in Terminal to confirm whether your client is OpenSSH 10.1 or newer.
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify-Verification:"></span><strong id="Verification:">Verification:</strong> The output shows OpenSSH_10.1 or higher (for example, OpenSSH_10.2p1).
-</p>
-
-
-<ol>
-<li>
-Add WarnWeakCrypto to the Mojave Host Block: ~/.ssh/config on the client.
-
-</ol>
-<p>
-Add WarnWeakCrypto no-pq-kex under the Host or Match host entry for your Mojave Mac rather than under a broad Host * block. If you share this config file with any machine running OpenSSH older than 10.1, place IgnoreUnknown WarnWeakCrypto at the top of the file first.
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify-Verification:"></span><strong id="Verification:">Verification:</strong> ssh -G <mojave-host> | grep -i warnweakcrypto prints warnweakcrypto no-pq-kex.
-</p>
-
-
-<ol>
-<li>
-Test the Connection to Mojave: Terminal.
-
-</ol>
-<p>
-Connect to your Mojave machine using ssh <mojave-host> and log in normally.
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify-Verification:"></span><strong id="Verification:">Verification:</strong> The session connects without printing the three-line <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy B: Multiple Accounts or Aliases (Recommended as Soon as You Have 2+ Keys)-Steps to Configure and Verify-&quot;connection is not using a post-quantum key exchange algorithm&quot;"></span><strong id="&quot;connection is not using a post-quantum key exchange algorithm&quot;">"connection is not using a post-quantum key exchange algorithm"</strong> warning.
-</p>
-
 <div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy C: Wildcard / Domain Patterns"><h3 id="Strategy C: Wildcard / Domain Patterns" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy C: Wildcard / Domain Patterns">Strategy C: Wildcard / Domain Patterns</a></h3></div>
 
 <ul>
@@ -341,61 +231,106 @@ Connect to your Mojave machine using ssh <mojave-host> and log in normally.
 
 <li>
 <span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy C: Wildcard / Domain Patterns-Precedence note:"></span><strong id="Precedence note:">Precedence note:</strong> Place above <code>Host *</code>, but below exact <code>Host</code> aliases that need exceptions.
-<pre bash>
+<pre ssh-config>
 Host *.internal.example.com
-  User ops
-  IdentityFile ~/.ssh/id_ed25519_ops
+    User ops
+    IdentityFile ~/.ssh/id_ed25519_ops
 </pre>
 
 </ul>
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Wildcard Defaults (`Host *`)"><h3 id="Wildcard Defaults (`Host *`)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Wildcard Defaults (`Host *`)">Wildcard Defaults (<code>Host *</code>)</a></h3></div>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy D: Multiple GitHub Accounts"><h3 id="Strategy D: Multiple GitHub Accounts" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy D: Multiple GitHub Accounts">Strategy D: Multiple GitHub Accounts</a></h3></div>
 
 <ul>
 <li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Wildcard Defaults (<code>Host *</code>)-What it does:"></span><strong id="What it does:">What it does:</strong>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy D: Multiple GitHub Accounts-When to use:"></span><strong id="When to use:">When to use:</strong> Separate keys for personal and work/client GitHub accounts on the same machine.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy D: Multiple GitHub Accounts-Why it works:"></span><strong id="Why it works:">Why it works:</strong> Distinct <code>Host</code> aliases point to <code>HostName github.com</code> with explicit keys and <code>IdentitiesOnly yes</code>.
+<pre ssh-config>
+# ~/.ssh/config
+
+# Default / personal GitHub account
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_personal
+    IdentitiesOnly yes
+
+# Work / secondary GitHub account alias
+Host github.com-work
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_work
+    IdentitiesOnly yes
+</pre>
+<pre bash>
+# Clone using the work alias
+git clone git@github.com-work:&lt;work-org-or-user&gt;/&lt;repo&gt;.git
+
+# Or switch an existing repo's remote URL
+git remote set-url origin git@github.com-work:&lt;work-org-or-user&gt;/&lt;repo&gt;.git
+
+# Test the work alias
+ssh -T git@github.com-work
+</pre>
+
+</ul>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy E: Jump Host (Bastion) with `ProxyJump`"><h3 id="Strategy E: Jump Host (Bastion) with `ProxyJump`" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Strategy E: Jump Host (Bastion) with `ProxyJump`">Strategy E: Jump Host (Bastion) with <code>ProxyJump</code></a></h3></div>
 
 <ul>
 <li>
-A <code>Host *</code> block matches every SSH host or alias and supplies fallback defaults for options not already matched by an earlier <code>Host</code> block.
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy E: Jump Host (Bastion) with <code>ProxyJump</code>-When to use:"></span><strong id="When to use:">When to use:</strong> Reaching internal/private hosts through a bastion host in a single <code>ssh</code> or <code>scp</code> command.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Strategy E: Jump Host (Bastion) with <code>ProxyJump</code>-Supersedes:"></span><strong id="Supersedes:">Supersedes:</strong> Manual two-hop logins or older <code>ProxyCommand</code> workarounds for standard bastion hops.
+<pre ssh-config>
+# ~/.ssh/config
+
+Host bastion
+    HostName bastion.example.com
+    User jumpuser
+    IdentityFile ~/.ssh/id_ed25519_bastion
+    IdentitiesOnly yes
+
+Host app-internal
+    HostName 10.20.30.40
+    User appuser
+    IdentityFile ~/.ssh/id_ed25519_internal
+    IdentitiesOnly yes
+    ProxyJump bastion
+
+# Chain multiple hops if needed (left to right):
+# ProxyJump jump1,jump2
+</pre>
+<pre bash>
+# Connects through `bastion` to `app-internal` automatically
+ssh app-internal
+</pre>
 
 </ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Wildcard Defaults (<code>Host *</code>)-Order matters:"></span><strong id="Order matters:">Order matters:</strong>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Key Directives &amp; Legacy Compatibility Notes"><h3 id="Key Directives &amp; Legacy Compatibility Notes" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Key Directives &amp; Legacy Compatibility Notes">Key Directives &amp; Legacy Compatibility Notes</a></h3></div>
 
 <ul>
 <li>
-OpenSSH reads <code>~/.ssh/config</code> top to bottom and uses the first matching setting, so keep <code>Host *</code> at the bottom so broad defaults do not override specific hosts above it.
+*<code>HostName</code>:* Specifies the actual target hostname or IP when it differs from the <code>Host</code> alias (such as <code>Host gh-work</code> -&gt; <code>HostName github.com</code>). When omitted on a literal host like <code>macmini.local</code>, OpenSSH uses that <code>Host</code> name directly.
+
+<li>
+*<code>Host *</code> wildcard fallback:* Matches every host as a fallback default after more specific blocks above it. <code>UseKeychain yes</code> stores/retrieves passphrases in macOS Keychain; <code>AddKeysToAgent yes</code> automatically loads keys into <code>ssh-agent</code> on first use.
+
+<li>
+*<code>WarnWeakCrypto no-pq-kex</code> (OpenSSH 10.1+ clients):* Suppresses the post-quantum key exchange warning when connecting <span id="SSH - Generic-2. Organizing ~/.ssh/config-Key Directives &amp; Legacy Compatibility Notes-from"></span><strong id="from">from</strong> a newer client (such as Sequoia with OpenSSH 10.1+) <span id="SSH - Generic-2. Organizing ~/.ssh/config-Key Directives &amp; Legacy Compatibility Notes-to"></span><strong id="to">to</strong> an older host (such as macOS Mojave). Scope it to the legacy <code>Host</code> block rather than <code>Host *</code>, and do not rely on setting it on Mojave's older OpenSSH.
+
+<li>
+<span id="SSH - Generic-2. Organizing ~/.ssh/config-Key Directives &amp; Legacy Compatibility Notes-Portability across OpenSSH versions / OSes:"></span><strong id="Portability across OpenSSH versions / OSes:">Portability across OpenSSH versions / OSes:</strong> <code>UseKeychain</code> is specific to macOS/Apple OpenSSH builds, and <code>WarnWeakCrypto</code> requires OpenSSH 10.1+. If you share the config with Linux or older OpenSSH clients, put <code>IgnoreUnknown UseKeychain,WarnWeakCrypto</code> at the top of <code>~/.ssh/config</code>.
 
 </ul>
-<li>
-*<code>UseKeychain yes</code>:*
-
-<ul>
-<li>
-Stores and retrieves key passphrases in macOS Keychain when adding or using keys.
-
-</ul>
-<li>
-*<code>AddKeysToAgent yes</code>:*
-
-<ul>
-<li>
-Automatically loads a key into <code>ssh-agent</code> the first time SSH uses it instead of requiring a manual <code>ssh-add</code> first.
-
-</ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Wildcard Defaults (<code>Host *</code>)-Cross-machine gotcha:"></span><strong id="Cross-machine gotcha:">Cross-machine gotcha:</strong>
-
-<ul>
-<li>
-<code>UseKeychain</code> is specific to macOS/Apple OpenSSH builds; on Linux or non-Apple OpenSSH without <code>IgnoreUnknown UseKeychain</code>, it can trigger a <code>Bad configuration option</code> error.
-
-</ul>
-</ul>
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom"><h3 id="Example ~/.ssh/config with Wildcard Defaults at the Bottom" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom">Example ~/.ssh/config with Wildcard Defaults at the Bottom</a></h3></div>
+<div id="SSH - Generic-2. Organizing ~/.ssh/config-Complete Example Config (Specific First, Wildcard Last)"><h3 id="Complete Example Config (Specific First, Wildcard Last)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Complete Example Config (Specific First, Wildcard Last)">Complete Example Config (Specific First, Wildcard Last)</a></h3></div>
 
 <pre ssh-config>
-# 1. Specific hosts first (first matching directive wins)
+# Optional: only needed if sharing this file with older OpenSSH or Linux builds
+# IgnoreUnknown UseKeychain,WarnWeakCrypto
+
+# 1. Specific hosts and aliases first (first matching directive wins)
 Host macmini.local
     User noddy
     IdentityFile ~/.ssh/id_ed25519_macbook_m3
@@ -413,51 +348,12 @@ Host github.com
     IdentityFile ~/.ssh/id_ed25519_github
     IdentitiesOnly yes
 
-# 2. Wildcard fallback last (applies only to directives not already matched above)
+# 2. Wildcard fallback last (applies only to directives not matched above)
 Host *
     AddKeysToAgent yes
     UseKeychain yes
 </pre>
 
-<ul>
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-How OpenSSH reads this:"></span><strong id="How OpenSSH reads this:">How OpenSSH reads this:</strong>
-
-<ul>
-<li>
-When you connect to <code>github.com</code>, OpenSSH matches <code>Host github.com</code> first for <code>HostName</code>, <code>User</code>, <code>IdentityFile</code>, and <code>IdentitiesOnly</code>, then still picks up <code>AddKeysToAgent yes</code> and <code>UseKeychain yes</code> from <code>Host *</code> because those two options were not set in the <code>github.com</code> block.
-
-<li>
-When you connect to an unlisted host (for example, <code>ssh user@another-server</code>), none of the top blocks match, so <code>Host *</code> applies those agent and Keychain defaults automatically.
-
-<li>
-<span id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-Portability tip:"></span><strong id="Portability tip:">Portability tip:</strong> If you share this file with Linux or older OpenSSH clients that do not recognize <code>UseKeychain</code> or <code>WarnWeakCrypto</code>, place <code>IgnoreUnknown UseKeychain,WarnWeakCrypto</code> at the very top of the file.
-
-</ul>
-</ul>
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-Hostname"><h4 id="Hostname" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Example ~/.ssh/config with Wildcard Defaults at the Bottom-Hostname">Hostname</a></h4></div>
-
-<p>
-In OpenSSH, <code>HostName</code> sets the actual target hostname or IP address that SSH connects to, which can differ from the <code>Host</code> alias name you type on the command line.
-</p>
-
-<p>
-For <code>macmini.local</code> and <code>macbook-intel.local</code>, the <code>Host</code> pattern is already a real network name (<code>.local</code> via Bonjour/mDNS), so omitting <code>HostName</code> tells OpenSSH to connect to that exact same <code>Host</code> name (<code>macmini.local</code> or <code>macbook-intel.local</code>).
-</p>
-
-<div id="SSH - Generic-2. Organizing ~/.ssh/config-Why `HostName` Is There (and When You Need It)"><h3 id="Why `HostName` Is There (and When You Need It)" class="header"><a href="#SSH - Generic-2. Organizing ~/.ssh/config-Why `HostName` Is There (and When You Need It)">Why <code>HostName</code> Is There (and When You Need It)</a></h3></div>
-
-<ul>
-<li>
-Redundant here for <code>github.com</code>, but useful for aliases: <code>Host github.com</code> with <code>HostName github.com</code> is explicit (and common in copy-pasted examples), though <code>HostName</code> becomes truly useful when you use a short alias—for example, <code>Host gh-work</code> with <code>HostName github.com</code> or <code>Host mini</code> with <code>HostName macmini.local</code>.
-
-<li>
-Fallback behavior: When <code>HostName</code> is omitted, OpenSSH defaults to the <code>Host</code> string you passed in (as long as it is not a wildcard pattern like <code>*</code> or a glob).
-
-<li>
-*<code>HostName</code>:* Specifies the real host or IP to connect to when it differs from the <code>Host</code> alias (such as <code>Host gh-work</code> -&gt; <code>HostName github.com</code>). When omitted on a literal host like <code>macmini.local</code>, OpenSSH uses that <code>Host</code> name directly.
-
-</ul>
 <div id="SSH - Generic-3. Test and Debug Connections"><h2 id="3. Test and Debug Connections" class="header"><a href="#SSH - Generic-3. Test and Debug Connections">3. Test and Debug Connections</a></h2></div>
 
 <pre bash>
@@ -472,7 +368,6 @@ git clone git@github.com:&lt;user&gt;/&lt;repo&gt;.git
 ssh -G github-personal | grep -E "hostname|user|identityfile|usekeychain|addkeystoagent"
 </pre>
 
-
 <div id="SSH - Generic-4. Change or Verify Key Passphrase"><h2 id="4. Change or Verify Key Passphrase" class="header"><a href="#SSH - Generic-4. Change or Verify Key Passphrase">4. Change or Verify Key Passphrase</a></h2></div>
 
 <p>
@@ -486,172 +381,8 @@ ssh-keygen -p -f ~/.ssh/id_ed25519
 # Quick test without connecting to a remote host (prints public key if passphrase works)
 ssh-keygen -y -f ~/.ssh/id_ed25519
 
-# End-to-end test against a remote host
-ssh -i ~/.ssh/id_ed25519 user@hostname
+# End
 </pre>
-
-
-<div id="SSH - Generic-5. Machine-Specific &amp; Historical Notes"><h2 id="5. Machine-Specific &amp; Historical Notes" class="header"><a href="#SSH - Generic-5. Machine-Specific &amp; Historical Notes">5. Machine-Specific &amp; Historical Notes</a></h2></div>
-
-<ul>
-<li>
-<span id="SSH - Generic-5. Machine-Specific &amp; Historical Notes-M3 MacBook Pro (Sequoia):"></span><strong id="M3 MacBook Pro (Sequoia):">M3 MacBook Pro (Sequoia):</strong> Uses <code>ssh-add --apple-use-keychain</code> and <code>UseKeychain yes</code> in <code>~/.ssh/config</code>.
-
-<li>
-<span id="SSH - Generic-5. Machine-Specific &amp; Historical Notes-2012 Intel MacBook Pro (Mojave):"></span><strong id="2012 Intel MacBook Pro (Mojave):">2012 Intel MacBook Pro (Mojave):</strong> Uses <code>ssh-add -K</code> and <code>UseKeychain yes</code>. Ensure the file is at <code>~/.ssh/config</code> (with the leading dot), not <code>~/ssh/config</code>.
-
-<li>
-<span id="SSH - Generic-5. Machine-Specific &amp; Historical Notes-Linux (Bash vs. tcsh):"></span><strong id="Linux (Bash vs. tcsh):">Linux (Bash vs. tcsh):</strong> Use <code>eval "$(ssh-agent -s)"</code> in Bash; use <code>eval </code>ssh-agent`<code> or </code>eval <code>ssh-agent -c</code><code> in </code>tcsh`.
-
-<li>
-<span id="SSH - Generic-5. Machine-Specific &amp; Historical Notes-Pmount session log:"></span><strong id="Pmount session log:">Pmount session log:</strong> Generated an <code>ed25519</code> key with passphrase, started agent with <code>eval </code>ssh-agent -c (<code>tcsh</code>), loaded <code>~/.ssh/id_ed25519_pm</code>, added <code>~/.ssh/id_ed25519_pm.pub</code> to GitHub, and cloned the repo over SSH.
-
-</ul>
-<div id="Strategy D: Multiple GitHub Accounts"><h1 id="Strategy D: Multiple GitHub Accounts" class="header"><a href="#Strategy D: Multiple GitHub Accounts">Strategy D: Multiple GitHub Accounts</a></h1></div>
-
-<ul>
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-When to use:"></span><strong id="When to use:">When to use:</strong> Separate keys for personal and work/client GitHub accounts on the same machine.
-
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-Why it works:"></span><strong id="Why it works:">Why it works:</strong> Distinct <code>Host</code> aliases point to <code>HostName github.com</code> with explicit keys and <code>IdentitiesOnly yes</code>.
-<pre bash>
-# ~/.ssh/config
-
-# Default / personal GitHub account
-Host github.com
-  HostName github.com
-  User git
-  IdentityFile ~/.ssh/id_ed25519_personal
-  IdentitiesOnly yes
-
-# Work / secondary GitHub account alias
-Host github.com-work
-  HostName github.com
-  User git
-  IdentityFile ~/.ssh/id_ed25519_work
-  IdentitiesOnly yes
-</pre>
-
-</ul>
-<p>
-When cloning or updating a repo for the work account, point the remote at the <code>github.com-work</code> alias instead of <code>github.com</code>:
-</p>
-
-<pre bash>
-# Clone using the work alias
-git clone git@github.com-work:&lt;work-org-or-user&gt;/&lt;repo&gt;.git
-
-# Or switch an existing repo's remote URL
-git remote set-url origin git@github.com-work:&lt;work-org-or-user&gt;/&lt;repo&gt;.git
-
-# Test the work alias
-ssh -T git@github.com-work
-</pre>
-
-<div id="Strategy D: Multiple GitHub Accounts-Strategy E: Jump Host (Bastion) with ProxyJump"><h3 id="Strategy E: Jump Host (Bastion) with ProxyJump" class="header"><a href="#Strategy D: Multiple GitHub Accounts-Strategy E: Jump Host (Bastion) with ProxyJump">Strategy E: Jump Host (Bastion) with ProxyJump</a></h3></div>
-
-<ul>
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-Strategy E: Jump Host (Bastion) with ProxyJump-When to use:"></span><strong id="When to use:">When to use:</strong> Reaching internal/private hosts through a bastion host in a single <code>ssh</code> or <code>scp</code> command.
-
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-Strategy E: Jump Host (Bastion) with ProxyJump-Supersedes:"></span><strong id="Supersedes:">Supersedes:</strong> Manual two-hop logins or older <code>ProxyCommand</code> workarounds for standard bastion hops.
-<pre bash>
-# ~/.ssh/config
-
-Host bastion
-  HostName bastion.example.com
-  User jumpuser
-  IdentityFile ~/.ssh/id_ed25519_bastion
-  IdentitiesOnly yes
-
-Host app-internal
-  HostName 10.20.30.40
-  User appuser
-  IdentityFile ~/.ssh/id_ed25519_internal
-  IdentitiesOnly yes
-  ProxyJump bastion
-
-# Chain multiple hops if needed (left to right):
-# ProxyJump jump1,jump2
-</pre>
-<pre bash>
-# Connects through `bastion` to `app-internal` automatically
-ssh app-internal
-</pre>
-
-</ul>
-<div id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors"><h2 id="6. Troubleshooting Common SSH Errors" class="header"><a href="#Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors">6. Troubleshooting Common SSH Errors</a></h2></div>
-
-<div id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Bad File Permissions (Permissions 0644 for private key are too open)"><h3 id="Bad File Permissions (Permissions 0644 for private key are too open)" class="header"><a href="#Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Bad File Permissions (Permissions 0644 for private key are too open)">Bad File Permissions (Permissions 0644 for private key are too open)</a></h3></div>
-
-<ul>
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Bad File Permissions (Permissions 0644 for private key are too open)-Cause:"></span><strong id="Cause:">Cause:</strong> OpenSSH refuses private keys that are group- or world-readable, and strict setups check <code>~/.ssh</code> permissions too.
-
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Bad File Permissions (Permissions 0644 for private key are too open)-Fix &amp; verify:"></span><strong id="Fix &amp; verify:">Fix &amp; verify:</strong>
-<pre bash>
-chmod 700 ~/.ssh
-chmod 600 ~/.ssh/id_*
-chmod 644 ~/.ssh/*.pub
-# Verify permissions (expect drwx------ for ~/.ssh and -rw------- for private keys):
-ls -la ~/.ssh
-</pre>
-
-</ul>
-<div id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Permission denied (publickey)"><h3 id="Permission denied (publickey)" class="header"><a href="#Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Permission denied (publickey)">Permission denied (publickey)</a></h3></div>
-
-<ul>
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Permission denied (publickey)-Cause:"></span><strong id="Cause:">Cause:</strong> The server does not have your public key in <code>~/.ssh/authorized_keys</code> (or GitHub account settings), or SSH tried a different key first.
-
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-Permission denied (publickey)-Fix &amp; verify:"></span><strong id="Fix &amp; verify:">Fix &amp; verify:</strong>
-<pre bash>
-# 1. Confirm which key SSH actually selects and negotiates
-ssh -vT git@github.com 2&gt;&amp;1 | grep -E "Offering public key|Identity file|Authenticated"
-
-# 2. Check that your public key matches what you uploaded to GitHub/server
-cat ~/.ssh/id_ed25519.pub
-
-# 3. For multi-account setups, confirm IdentitiesOnly is active in effective config
-ssh -G github.com-work | grep -E "hostname|user|identityfile|identitiesonly"
-</pre>
-
-</ul>
-<div id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-SSH Agent Not Running or Key Not Loaded"><h3 id="SSH Agent Not Running or Key Not Loaded" class="header"><a href="#Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-SSH Agent Not Running or Key Not Loaded">SSH Agent Not Running or Key Not Loaded</a></h3></div>
-
-<ul>
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-SSH Agent Not Running or Key Not Loaded-Cause:"></span><strong id="Cause:">Cause:</strong> A new terminal or shell session has no running <code>ssh-agent</code> environment variables, or the key was not added (or expired/reset after reboot).
-
-<li>
-<span id="Strategy D: Multiple GitHub Accounts-6. Troubleshooting Common SSH Errors-SSH Agent Not Running or Key Not Loaded-Fix &amp; verify:"></span><strong id="Fix &amp; verify:">Fix &amp; verify:</strong>
-<pre bash>
-# Start agent (Bash / Zsh) and list loaded key fingerprints
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-# Verify loaded keys (expect non-empty fingerprint list):
-ssh-add -l
-</pre>
-
-</ul>
-<p>
-<br>
-<hr>
-</p>
-
-
-
-<p>
-<a href="unix_tools_index.html">Unix Tools</a>
-</p>
-
-<p>
-<a href="index.html">index</a>
-</p>
 
     </div>
 
