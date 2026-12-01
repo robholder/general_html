@@ -632,6 +632,76 @@ Scale to
 </tbody>
 </table>
 
+<div id="Offsetting Block Numbers"><h1 id="Offsetting Block Numbers" class="header"><a href="#Offsetting Block Numbers">Offsetting Block Numbers</a></h1></div>
+
+<p>
+Vim can do this cleanly with <code>:g</code> (global), a macro, or an expression substitution (<code>\=...</code>). Since SRT cue numbers are either the very first line of the file or sit right after a blank line and are followed by a timestamp line (<code>00:00:00,000 --&gt; 00:00:00,000</code>), you can target cue numbers reliably without touching subtitle text that happens to contain numbers.
+</p>
+
+<div id="Offsetting Block Numbers-1. Fast `:g` + macro method (great for any offset)"><h3 id="1. Fast `:g` + macro method (great for any offset)" class="header"><a href="#Offsetting Block Numbers-1. Fast `:g` + macro method (great for any offset)">1. Fast <code>:g</code> + macro method (great for any offset)</a></h3></div>
+
+<p>
+Assume your second SRT file is pasted at the bottom of your buffer, and the first cue number currently starts at <code>1</code> (or whatever number is on the first cue of the second half) and needs to become <code>400</code>.
+</p>
+
+<ol>
+<li>
+Move your cursor onto that first cue number (e.g., <code>1</code>).
+
+<li>
+Start recording a macro into register <code>a</code>: <code>qa</code>
+
+<li>
+Increment the number by <code>399</code> (so <code>1</code> becomes <code>400</code>): <code>399&lt;C-a&gt;</code> *(press Ctrl and <code>a</code>)*
+
+<li>
+Jump down to the next cue number—e.g., search for the next timestamp line and move up one line: <code>/--&gt;/+1&lt;CR&gt;k</code>
+
+<li>
+Stop recording: <code>q</code>
+
+<li>
+Run the macro across the rest of the file: <code>9999@a</code> (Vim stops automatically when the motion/search hits the end of the file).
+
+</ol>
+<p>
+<span id="Offsetting Block Numbers-1. Fast <code>:g</code> + macro method (great for any offset)-Tip:"></span><strong id="Tip:">Tip:</strong> If you prefer matching "blank line followed by digits", <code>/^$\n\zs\d\+/</code> finds the digits right after an empty line (<code>\zs</code> sets the match start to the digits themselves).
+</p>
+
+<div id="Offsetting Block Numbers-2. One-line `:g` + expression replace (`\=...`)"><h3 id="2. One-line `:g` + expression replace (`\=...`)" class="header"><a href="#Offsetting Block Numbers-2. One-line `:g` + expression replace (`\=...`)">2. One-line <code>:g</code> + expression replace (<code>\=...</code>)</a></h3></div>
+
+<p>
+If you want a single command without recording a macro, you can keep a running counter in a variable (say <code>g:n</code>):
+</p>
+
+<ol>
+<li>
+Set the starting number minus 1 in a variable:
+<pre vim>
+:let g:n = 399
+</pre>
+
+<li>
+On every line that is purely digits and followed by a <code>--&gt;</code> timestamp line, increment <code>g:n</code> and replace the line:
+<pre vim>
+:g/^\d\+$/if getline(line('.') + 1) =~# '--&gt;' | let g:n += 1 | call setline('.', g:n) | endif
+</pre>
+
+</ol>
+<p>
+That checks that the line is a cue number (<code>^\d\+$</code>) and the next line is a timestamp (<code>--&gt;</code>), so numbers inside spoken dialogue won't get altered.
+</p>
+
+<div id="Offsetting Block Numbers-3. Quick sanity check after joining"><h3 id="3. Quick sanity check after joining" class="header"><a href="#Offsetting Block Numbers-3. Quick sanity check after joining">3. Quick sanity check after joining</a></h3></div>
+
+<ul>
+<li>
+<span id="Offsetting Block Numbers-3. Quick sanity check after joining-Timestamps don't shift:"></span><strong id="Timestamps don't shift:">Timestamps don't shift:</strong> Changing cue numbers (<code>1</code> -&gt; <code>400</code>) only renumbers the index labels. If the second SRT's timestamps still start at <code>00:00:01,000</code>, you'll still need a subtitle tool (like <code>ffmpeg</code> or <code>srt</code> in Python) if you also want to shift the timecodes forward.
+
+<li>
+<span id="Offsetting Block Numbers-3. Quick sanity check after joining-Blank lines between blocks:"></span><strong id="Blank lines between blocks:">Blank lines between blocks:</strong> Standard <code>.srt</code> files expect a single blank line separating each subtitle block (<code>index</code>, <code>timecode</code>, <code>text</code>, <code>&lt;blank line&gt;</code>). If your pasted files have extra blank lines or <code>\r\n</code> (Windows CRLF) endings, <code>:set ff=unix</code> or cleaning extra blank lines first keeps formatting tidy.
+
+</ul>
 <p>
 <br>
 <hr>
